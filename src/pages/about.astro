@@ -1,0 +1,144 @@
+---
+import { siteConfig } from '@/app/config/site';
+import BaseLayout from '@/app/layouts/base-layout.astro';
+
+const title = 'About JSDev Space and Anton Liberant';
+const description =
+  'Who writes JSDev Space, what the site covers, and how articles, how-to guides, and snippets are written and maintained.';
+
+const aboutJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'AboutPage',
+  name: title,
+  url: `${siteConfig.siteUrl}/about/`,
+  mainEntity: {
+    '@type': 'Person',
+    name: 'Anton Liberant',
+    url: `${siteConfig.siteUrl}/about/`,
+    sameAs: [
+      'https://github.com/anliberant',
+      ...Object.values(siteConfig.social),
+    ],
+  },
+};
+---
+
+<BaseLayout title={title} description={description}>
+  <Fragment slot='head'>
+    <script type='application/ld+json' set:html={JSON.stringify(aboutJsonLd)} />
+  </Fragment>
+  <main class='main mt-10 about-page'>
+    <header>
+      <h1 class='post-title'>About JSDev Space</h1>
+      <p class='lead'>
+        JSDev Space is an independent blog about JavaScript, TypeScript, and
+        front-end development. It is written and maintained by one person,
+        Anton Liberant, and has been running since 2023.
+      </p>
+    </header>
+
+    <section>
+      <h2>Who writes here</h2>
+      <!--
+        TODO (Anton): add 2–4 sentences in your own words: years of experience,
+        what you build at work, stack you use daily, and a photo if you like.
+        Real, specific details here matter more than anything else on this page.
+      -->
+      <p>
+        Hi, I'm Anton Liberant. I'm a JavaScript developer, and JSDev Space is where I write
+        down what I learn while building real projects: patterns that worked,
+        bugs that took too long to find, and tools I ended up keeping in my workflow.
+      </p>
+      <p>
+        This site is built with Astro, and its full source code is public on{' '}
+        <a href='https://github.com/anliberant/jsdev-astro' rel='noopener'>GitHub</a>.
+      </p>
+    </section>
+
+    <section>
+      <h2>What you'll find on the site</h2>
+      <ul>
+        <li>
+          <a href='/'>Articles</a>: longer write-ups on JavaScript, TypeScript, React,
+          Node.js, CSS, browser APIs, security, and AI-assisted development workflows.
+        </li>
+        <li>
+          <a href='/howto/'>How-to guides</a>: focused answers to one concrete
+          problem, with working code and an explanation of the trade-offs.
+        </li>
+        <li>
+          <a href='/snippets/'>Snippets</a>: small reusable pieces of code for everyday tasks.
+        </li>
+        <li>
+          <a href='/friday/'>Friday Links</a>: a weekly roundup of articles, releases,
+          and tools from the JavaScript ecosystem that I found worth reading.
+        </li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>How articles are written</h2>
+      <p>
+        Every article on JSDev Space is written for developers who need to
+        ship something, not just read about it. That means explaining why a solution
+        works, where it breaks, and what the alternatives are, along with the code itself.
+      </p>
+      <p>
+        Older posts are revisited and updated when APIs, libraries, or best
+        practices change. If you spot a mistake, an outdated example, or code that
+        doesn't work as described, please tell me through the{' '}
+        <a href='/contact/'>contact page</a>. Corrections are always welcome.
+      </p>
+    </section>
+
+    <section>
+      <h2>Advertising and independence</h2>
+      <p>
+        JSDev Space may display ads served by Google AdSense to cover hosting and the
+        time spent writing. Ads do not influence what gets written or recommended.
+        Details on cookies and data are in the <a href='/privacy-policy/'>Privacy Policy</a>.
+      </p>
+    </section>
+
+    <section>
+      <h2>Get in touch</h2>
+      <p>
+        Questions, feedback, topic suggestions, or collaboration ideas: use the{' '}
+        <a href='/contact/'>contact form</a> or find JSDev Space on{' '}
+        <a href={siteConfig.social.github} rel='noopener'>GitHub</a>,{' '}
+        <a href={siteConfig.social.bsky} rel='noopener'>Bluesky</a>,{' '}
+        <a href={siteConfig.social.twitter} rel='noopener'>X</a>, and{' '}
+        <a href={siteConfig.social.mastodon} rel='noopener'>Mastodon</a>.
+      </p>
+    </section>
+  </main>
+</BaseLayout>
+
+<style>
+  .about-page {
+    max-width: 52rem;
+  }
+  header,
+  section {
+    margin-bottom: 2rem;
+  }
+  .lead {
+    margin-top: 1rem;
+    font-size: 1.15rem;
+  }
+  h2 {
+    margin-bottom: 0.75rem;
+    font-size: 1.5rem;
+  }
+  p,
+  li {
+    line-height: 1.75;
+  }
+  p + p {
+    margin-top: 0.75rem;
+  }
+  ul {
+    margin: 0.75rem 0 0;
+    padding-left: 1.5rem;
+  }
+</style>

@@ -86,6 +86,8 @@ const isNoindexSitemapUrl = page => {
 
   return (
     page === `${SITE_URL}/thanks/` ||
+    // Friday Links are noindexed (see siteConfig.noindexFridays)
+    pathname.startsWith('/friday/') ||
     thinContentUrls.has(page) ||
     /^\/\d+\/$/.test(pathname) ||
     /^\/(howto|snippets|friday)\/\d+\/$/.test(pathname) ||

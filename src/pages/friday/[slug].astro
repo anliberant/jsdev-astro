@@ -57,6 +57,7 @@ const breadcrumbJsonLd = createBreadcrumbJsonLd(breadcrumbItems, articleUrl);
   type='article'
 >
   <Fragment slot='head'>
+    {siteConfig.noindexFridays && <meta name='robots' content='noindex, follow' />}
     <script
       type='application/ld+json'
       set:html={JSON.stringify(articleJsonLd)}

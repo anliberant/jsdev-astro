@@ -21,6 +21,10 @@ export const siteConfig = {
   ],
   footerLinks: [
     {
+      name: 'About',
+      path: '/about/',
+    },
+    {
       name: 'Categories',
       path: '/categories/',
     },
@@ -48,6 +52,9 @@ export const siteConfig = {
     dailydev: 'https://app.daily.dev/squads/jsdevelopment',
   },
   postsPerPage: 15,
+  // Friday Links are mostly external links without commentary. Keep them out of
+  // the index (and sitemap) until each link has its own annotation.
+  noindexFridays: true,
   mainHeadTitle:
     'Production-ready JavaScript tutorials with full code and architecture notes',
   mainHeadHeadingTwo:

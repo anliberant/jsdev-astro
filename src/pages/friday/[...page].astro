@@ -44,7 +44,7 @@ const description =
 
 <BaseLayout title={title} description={description}>
   <Fragment slot='head'>
-    {page.currentPage > 1 && <meta name='robots' content='noindex, follow' />}
+    {(siteConfig.noindexFridays || page.currentPage > 1) && <meta name='robots' content='noindex, follow' />}
   </Fragment>
   <main class='main'>
     {
