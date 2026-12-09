@@ -1,0 +1,743 @@
+---
+type Mode =
+  | 'auto-fit'
+  | 'overflow'
+  | 'calculator'
+  | 'fit-vs-fill'
+  | 'areas'
+  | 'subgrid'
+  | 'grid-vs-flex';
+
+interface Props {
+  mode: Mode;
+}
+
+const { mode } = Astro.props;
+
+const titles: Record<Mode, string> = {
+  'auto-fit': 'repeat(auto-fit, minmax(min(100%, 250px), 1fr))',
+  overflow: 'Fixed minimum vs flexible minimum in a 260px container',
+  calculator: 'Grid width calculator',
+  'fit-vs-fill': 'auto-fit vs auto-fill',
+  areas: 'Named grid areas: desktop and mobile',
+  subgrid: 'Independent card grids vs subgrid',
+  'grid-vs-flex': 'Flexbox wrap vs CSS Grid',
+};
+
+const plans = [
+  { name: 'Starter', text: 'For personal projects.' },
+  {
+    name: 'Professional workspace',
+    text: 'Advanced tools for growing teams and collaborative projects.',
+  },
+  { name: 'Team', text: 'Shared billing and roles.' },
+];
+---
+
+<section class='gd' data-mode={mode} aria-label={titles[mode]}>
+  <div class='gd-heading'>
+    <strong><code>{titles[mode]}</code></strong>
+    <span class='gd-tag'>Live CSS demo</span>
+  </div>
+
+  {
+    mode === 'auto-fit' && (
+      <>
+        <div class='gd-controls'>
+          <label class='gd-range'>
+            container width
+            <input type='range' min='200' max='1000' step='10' value='720' data-gd='width' />
+            <output data-gd='width-out'>720px</output>
+          </label>
+          <span class='gd-badge' data-gd='cols-out'>2 columns</span>
+        </div>
+        <div class='gd-stage'>
+          <div class='gd-frame' data-gd='frame' style='inline-size: 720px'>
+            <div class='gd-cards gd-autofit' data-gd='grid'>
+              {Array.from({ length: 6 }, (_, i) => (
+                <div class='gd-card'>Card {i + 1}</div>
+              ))}
+            </div>
+          </div>
+        </div>
+        <p class='gd-caption'>
+          Drag the slider: the number of columns changes with the container, not the viewport.
+        </p>
+      </>
+    )
+  }
+
+  {
+    mode === 'overflow' && (
+      <div class='gd-stage gd-split'>
+        <div>
+          <p class='gd-label'>
+            <code>minmax(300px, 1fr)</code>
+          </p>
+          <div class='gd-frame gd-frame--fixed' style='inline-size: 260px'>
+            <div class='gd-cards' style='grid-template-columns: repeat(auto-fit, minmax(300px, 1fr))'>
+              <div class='gd-card'>Card 1</div>
+              <div class='gd-card'>Card 2</div>
+            </div>
+          </div>
+          <p class='gd-note gd-note--bad'>Cards stick out of the container.</p>
+        </div>
+        <div>
+          <p class='gd-label'>
+            <code>minmax(min(100%, 300px), 1fr)</code>
+          </p>
+          <div class='gd-frame gd-frame--fixed' style='inline-size: 260px'>
+            <div
+              class='gd-cards'
+              style='grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr))'
+            >
+              <div class='gd-card'>Card 1</div>
+              <div class='gd-card'>Card 2</div>
+            </div>
+          </div>
+          <p class='gd-note gd-note--good'>Cards shrink to fit.</p>
+        </div>
+      </div>
+    )
+  }
+
+  {
+    mode === 'calculator' && (
+      <>
+        <div class='gd-controls'>
+          <label class='gd-range'>
+            max columns
+            <input type='range' min='2' max='6' step='1' value='4' data-gd='calc-cols' />
+            <output data-gd='calc-cols-out'>4</output>
+          </label>
+          <label class='gd-range'>
+            card width
+            <input type='range' min='160' max='400' step='8' value='256' data-gd='calc-card' />
+            <output data-gd='calc-card-out'>256px</output>
+          </label>
+          <label class='gd-range'>
+            gap
+            <input type='range' min='0' max='48' step='4' value='16' data-gd='calc-gap' />
+            <output data-gd='calc-gap-out'>16px</output>
+          </label>
+        </div>
+        <div class='gd-stage'>
+          <div class='gd-result'>
+            <span>Maximum container width</span>
+            <strong data-gd='calc-total'>1072px</strong>
+          </div>
+          <pre class='gd-code'><code data-gd='calc-code'>max-inline-size: 1072px; /* 4 × 256px + 3 × 16px */</code></pre>
+        </div>
+      </>
+    )
+  }
+
+  {
+    mode === 'fit-vs-fill' && (
+      <>
+        <div class='gd-controls'>
+          number of cards
+          {[1, 2, 3, 4].map(n => (
+            <button
+              type='button'
+              class={`gd-btn ${n === 2 ? 'is-active' : ''}`}
+              data-gd='count'
+              data-value={n}
+            >
+              {n}
+            </button>
+          ))}
+        </div>
+        <div class='gd-stage gd-stack'>
+          {['auto-fit', 'auto-fill'].map(kw => (
+            <div>
+              <p class='gd-label'>
+                <code>repeat({kw}, minmax(120px, 1fr))</code>
+              </p>
+              <div
+                class='gd-cards gd-tracks'
+                style={`grid-template-columns: repeat(${kw}, minmax(120px, 1fr))`}
+                data-gd='fit-grid'
+              >
+                {[1, 2, 3, 4].map(n => (
+                  <div class='gd-card' data-index={n} hidden={n > 2}>
+                    {n}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+        <p class='gd-caption'>
+          auto-fit collapses empty tracks so cards stretch; auto-fill keeps them, so cards keep
+          their size.
+        </p>
+      </>
+    )
+  }
+
+  {
+    mode === 'areas' && (
+      <>
+        <div class='gd-controls'>
+          <button type='button' class='gd-btn is-active' data-gd='layout' data-value='desktop'>
+            Desktop
+          </button>
+          <button type='button' class='gd-btn' data-gd='layout' data-value='mobile'>
+            Mobile
+          </button>
+        </div>
+        <div class='gd-stage'>
+          <div class='gd-layout' data-gd='layout-grid' data-layout='desktop'>
+            <div class='gd-area gd-area--header'>header</div>
+            <div class='gd-area gd-area--sidebar'>sidebar</div>
+            <div class='gd-area gd-area--content'>content</div>
+            <div class='gd-area gd-area--footer'>footer</div>
+          </div>
+          <pre class='gd-code'><code data-gd='areas-code'>"header  header"
+"sidebar content"
+"footer  footer"</code></pre>
+        </div>
+      </>
+    )
+  }
+
+  {
+    mode === 'subgrid' && (
+      <>
+        <div class='gd-controls'>
+          <button type='button' class='gd-btn' data-gd='sub' data-value='off'>
+            Independent grids
+          </button>
+          <button type='button' class='gd-btn is-active' data-gd='sub' data-value='on'>
+            Subgrid
+          </button>
+        </div>
+        <div class='gd-stage'>
+          <div class='gd-plans' data-gd='plans' data-subgrid='on'>
+            {plans.map(plan => (
+              <article class='gd-plan'>
+                <h4>{plan.name}</h4>
+                <p>{plan.text}</p>
+                <button type='button' tabindex='-1'>
+                  Get started
+                </button>
+              </article>
+            ))}
+          </div>
+        </div>
+        <p class='gd-caption' data-gd='sub-caption'>
+          Shared row tracks: titles, descriptions, and buttons line up across all cards.
+        </p>
+      </>
+    )
+  }
+
+  {
+    mode === 'grid-vs-flex' && (
+      <>
+      <div class='gd-stage gd-stack'>
+        <div>
+          <p class='gd-label'>
+            <code>display: flex; flex-wrap: wrap</code> + <code>flex: 1 1 140px</code>
+          </p>
+          <div class='gd-flex'>
+            {[1, 2, 3, 4, 5, 6, 7].map(n => (
+              <div class='gd-card'>{n}</div>
+            ))}
+          </div>
+        </div>
+        <div>
+          <p class='gd-label'>
+            <code>repeat(auto-fill, minmax(140px, 1fr))</code>
+          </p>
+          <div class='gd-cards' style='grid-template-columns: repeat(auto-fill, minmax(140px, 1fr))'>
+            {[1, 2, 3, 4, 5, 6, 7].map(n => (
+              <div class='gd-card'>{n}</div>
+            ))}
+          </div>
+        </div>
+      </div>
+      <p class='gd-caption'>
+        Flexbox sizes each line on its own, so the items in the last row stretch. Grid keeps every
+        item on the same column structure.
+      </p>
+      </>
+    )
+  }
+</section>
+
+<style>
+  .gd {
+    margin: 1.5rem 0;
+    border: 1px solid #263650;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #0f172a;
+    color: #f8fafc;
+    max-width: 100%;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  @media (min-width: 1200px) {
+    .gd {
+      max-width: 80%;
+    }
+  }
+
+  .gd code {
+    font-family: 'Fira Code', ui-monospace, monospace;
+    font-size: 12px;
+    background: transparent;
+    padding: 0;
+    color: #a5f3fc;
+  }
+
+  .gd-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid #334155;
+  }
+
+  .gd-heading code {
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+
+  .gd-tag {
+    font-size: 11px;
+    color: #67e8f9;
+    border: 1px solid #155e75;
+    border-radius: 99px;
+    padding: 3px 8px;
+    white-space: nowrap;
+  }
+
+  .gd-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    padding: 12px 16px 0;
+    font-size: 13px;
+    color: #cbd5e1;
+  }
+
+  .gd-stage {
+    margin: 12px 16px;
+  }
+
+  .gd button,
+  .gd input {
+    font: inherit;
+  }
+
+  .gd-btn {
+    padding: 6px 12px;
+    border: 1px solid #475569;
+    border-radius: 7px;
+    background: #1e293b;
+    color: #cbd5e1;
+    cursor: pointer;
+    font-size: 13px;
+  }
+
+  .gd-btn.is-active {
+    border-color: #0891b2;
+    background: #164e63;
+    color: #a5f3fc;
+  }
+
+  .gd-range {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+
+  .gd-range input {
+    inline-size: 140px;
+    accent-color: #22d3ee;
+  }
+
+  .gd-range output {
+    min-inline-size: 44px;
+    color: #a5f3fc;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .gd-badge {
+    padding: 3px 10px;
+    border-radius: 99px;
+    background: #164e63;
+    color: #a5f3fc;
+    font-size: 12px;
+  }
+
+  .gd-caption {
+    margin: 0 16px 12px;
+    color: #94a3b8;
+    font-size: 12px;
+  }
+
+  .gd-label {
+    margin: 0 0 6px;
+    font-size: 12px;
+    color: #94a3b8;
+  }
+
+  .gd-note {
+    margin: 8px 0 0;
+    font-size: 12px;
+  }
+
+  .gd-note--bad {
+    color: #fca5a5;
+  }
+
+  .gd-note--good {
+    color: #86efac;
+  }
+
+  .gd-frame {
+    box-sizing: border-box;
+    max-inline-size: 100%;
+    padding: 8px;
+    border: 1px dashed #64748b;
+    border-radius: 8px;
+  }
+
+  .gd-frame--fixed {
+    position: relative;
+  }
+
+  .gd-stack {
+    display: grid;
+    gap: 16px;
+  }
+
+  .gd-split {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: 16px;
+    overflow-x: auto;
+    padding-block-end: 4px;
+  }
+
+  .gd-cards {
+    display: grid;
+    gap: 8px;
+  }
+
+  .gd-autofit {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  }
+
+  .gd-card {
+    display: grid;
+    place-items: center;
+    min-block-size: 56px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #0e7490, #6d28d9);
+    color: #f8fafc;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .gd-card[hidden] {
+    display: none;
+  }
+
+  .gd-tracks {
+    padding: 6px;
+    border-radius: 8px;
+    outline: 1px dashed #475569;
+  }
+
+  .gd-result {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    color: #cbd5e1;
+    font-size: 13px;
+  }
+
+  .gd-result strong {
+    color: #a5f3fc;
+    font-size: 28px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .gd-code {
+    margin: 12px 0 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #020617;
+    overflow-x: auto;
+    white-space: pre;
+  }
+
+  /* Named areas */
+  .gd-layout {
+    display: grid;
+    gap: 8px;
+    min-block-size: 220px;
+    transition: all 0.2s;
+  }
+
+  .gd-layout[data-layout='desktop'] {
+    grid-template-columns: 120px minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas:
+      'header  header'
+      'sidebar content'
+      'footer  footer';
+  }
+
+  .gd-layout[data-layout='mobile'] {
+    max-inline-size: 260px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr auto;
+    grid-template-areas:
+      'header'
+      'sidebar'
+      'content'
+      'footer';
+  }
+
+  .gd-area {
+    display: grid;
+    place-items: center;
+    min-block-size: 40px;
+    border-radius: 8px;
+    font-family: 'Fira Code', ui-monospace, monospace;
+    font-size: 12px;
+    color: #f8fafc;
+  }
+
+  .gd-area--header {
+    grid-area: header;
+    background: #0e7490;
+  }
+  .gd-area--sidebar {
+    grid-area: sidebar;
+    background: #6d28d9;
+  }
+  .gd-area--content {
+    grid-area: content;
+    background: #1e40af;
+    min-block-size: 80px;
+  }
+  .gd-area--footer {
+    grid-area: footer;
+    background: #334155;
+  }
+
+  /* Subgrid */
+  .gd-plans {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+    gap: 12px;
+  }
+
+  .gd-plan {
+    display: grid;
+    grid-row: span 3;
+    gap: 8px;
+    padding: 14px;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    background: #111c33;
+  }
+
+  .gd-plans[data-subgrid='on'] .gd-plan {
+    grid-template-rows: subgrid;
+  }
+
+  .gd-plans[data-subgrid='off'] .gd-plan {
+    grid-row: auto;
+    grid-template-rows: auto auto auto;
+    align-content: start;
+  }
+
+  .gd-plan h4 {
+    margin: 0;
+    font-size: 15px;
+    color: #f8fafc;
+    outline: 1px dashed #0e7490;
+  }
+
+  .gd-plan p {
+    margin: 0;
+    font-size: 13px;
+    color: #cbd5e1;
+    outline: 1px dashed #6d28d9;
+  }
+
+  .gd-plan button {
+    justify-self: start;
+    align-self: end;
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 7px;
+    background: #0891b2;
+    color: #f8fafc;
+    font-size: 13px;
+    pointer-events: none;
+  }
+
+  /* Grid vs flex */
+  .gd-flex {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .gd-flex .gd-card {
+    flex: 1 1 140px;
+  }
+</style>
+
+<script>
+  const setActive = (demo: HTMLElement, key: string, active: Element) => {
+    demo.querySelectorAll(`[data-gd="${key}"]`).forEach(button => {
+      button.classList.toggle('is-active', button === active);
+    });
+  };
+
+  const q = <T extends Element = HTMLElement>(demo: HTMLElement, key: string) =>
+    demo.querySelector<T>(`[data-gd="${key}"]`);
+
+  const countColumns = (grid: HTMLElement) =>
+    getComputedStyle(grid)
+      .gridTemplateColumns.split(' ')
+      .filter(track => track && track !== '0px').length;
+
+  function initAutoFit(demo: HTMLElement) {
+    const input = q<HTMLInputElement>(demo, 'width');
+    const out = q(demo, 'width-out');
+    const frame = q(demo, 'frame');
+    const grid = q(demo, 'grid');
+    const cols = q(demo, 'cols-out');
+    if (!input || !out || !frame || !grid || !cols) return;
+
+    const update = () => {
+      frame.style.inlineSize = `${input.value}px`;
+      const actual = Math.round(frame.getBoundingClientRect().width);
+      out.textContent = `${actual}px`;
+      const n = countColumns(grid);
+      cols.textContent = `${n} column${n === 1 ? '' : 's'}`;
+    };
+
+    input.addEventListener('input', update);
+    new ResizeObserver(update).observe(demo);
+    update();
+  }
+
+  function initCalculator(demo: HTMLElement) {
+    const cols = q<HTMLInputElement>(demo, 'calc-cols');
+    const card = q<HTMLInputElement>(demo, 'calc-card');
+    const gap = q<HTMLInputElement>(demo, 'calc-gap');
+    const total = q(demo, 'calc-total');
+    const code = q(demo, 'calc-code');
+    if (!cols || !card || !gap || !total || !code) return;
+
+    const update = () => {
+      const c = Number(cols.value);
+      const w = Number(card.value);
+      const g = Number(gap.value);
+      const sum = c * w + (c - 1) * g;
+
+      q(demo, 'calc-cols-out')!.textContent = String(c);
+      q(demo, 'calc-card-out')!.textContent = `${w}px`;
+      q(demo, 'calc-gap-out')!.textContent = `${g}px`;
+      total.textContent = `${sum}px`;
+      code.textContent = `max-inline-size: ${sum}px; /* ${c} × ${w}px + ${c - 1} × ${g}px */`;
+    };
+
+    [cols, card, gap].forEach(input => input.addEventListener('input', update));
+    update();
+  }
+
+  function initFitVsFill(demo: HTMLElement) {
+    demo.querySelectorAll<HTMLButtonElement>('[data-gd="count"]').forEach(button => {
+      button.addEventListener('click', () => {
+        const n = Number(button.dataset.value);
+        setActive(demo, 'count', button);
+        demo.querySelectorAll<HTMLElement>('[data-gd="fit-grid"] .gd-card').forEach(card => {
+          card.hidden = Number(card.dataset.index) > n;
+        });
+      });
+    });
+  }
+
+  function initAreas(demo: HTMLElement) {
+    const grid = q(demo, 'layout-grid');
+    const code = q(demo, 'areas-code');
+    if (!grid || !code) return;
+
+    const templates: Record<string, string> = {
+      desktop: '"header  header"\n"sidebar content"\n"footer  footer"',
+      mobile: '"header"\n"sidebar"\n"content"\n"footer"',
+    };
+
+    demo.querySelectorAll<HTMLButtonElement>('[data-gd="layout"]').forEach(button => {
+      button.addEventListener('click', () => {
+        const value = button.dataset.value ?? 'desktop';
+        setActive(demo, 'layout', button);
+        grid.dataset.layout = value;
+        code.textContent = templates[value];
+      });
+    });
+  }
+
+  function initSubgrid(demo: HTMLElement) {
+    const plans = q(demo, 'plans');
+    const caption = q(demo, 'sub-caption');
+    if (!plans || !caption) return;
+
+    if (!CSS.supports('grid-template-rows', 'subgrid')) {
+      caption.textContent = 'Your browser does not support subgrid.';
+    }
+
+    demo.querySelectorAll<HTMLButtonElement>('[data-gd="sub"]').forEach(button => {
+      button.addEventListener('click', () => {
+        const value = button.dataset.value ?? 'on';
+        setActive(demo, 'sub', button);
+        plans.dataset.subgrid = value;
+        caption.textContent =
+          value === 'on'
+            ? 'Shared row tracks: titles, descriptions, and buttons line up across all cards.'
+            : 'Each card sizes its own rows, so descriptions and buttons drift out of line.';
+      });
+    });
+  }
+
+  document.querySelectorAll<HTMLElement>('.gd').forEach(demo => {
+    switch (demo.dataset.mode) {
+      case 'auto-fit':
+        initAutoFit(demo);
+        break;
+      case 'calculator':
+        initCalculator(demo);
+        break;
+      case 'fit-vs-fill':
+        initFitVsFill(demo);
+        break;
+      case 'areas':
+        initAreas(demo);
+        break;
+      case 'subgrid':
+        initSubgrid(demo);
+        break;
+    }
+  });
+</script>

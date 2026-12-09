@@ -1,0 +1,640 @@
+---
+title: 'CSS Grid Cheat Sheet: Responsive Layouts Without Breakpoints'
+slug: css-grid-cheat-sheet
+heading: 'CSS Grid in Practice: From Responsive Cards to Subgrid'
+image: ./images/css-grid-cheat-sheet.png
+permalink: css-grid-cheat-sheet
+date: 2026-12-09
+author: anton liberant
+category: css
+type: post
+tags: ['css-grid', 'responsive-design', 'layout']
+desc: Master CSS Grid with practical examples of auto-fit, auto-fill, minmax(), subgrid, responsive card layouts, and named grid areas.
+subtitle: 'Practical CSS Grid patterns for responsive cards, flexible columns, page layouts, and perfectly aligned content.'
+---
+
+import GridDemo from '../../../shared/ui/mdx/grid-demo.astro';
+
+CSS Grid has made responsive layouts considerably easier. Yet developers still run into overflowing columns, stretched cards, misaligned buttons, and media queries that didn't need to exist.
+
+Most of these problems can be solved with a handful of CSS properties and functions. The trick is understanding how the browser calculates available space and distributes it between grid tracks.
+
+In this guide, we'll build responsive layouts, go through the Grid patterns you'll use most often, and fix some of the less obvious layout problems. Every interactive example below is a live demo, so you can see how the browser reacts as you change things.
+
+## 1. Responsive card grids without media queries
+
+Imagine building a product catalog, a dashboard, or a list of articles. You want the number of columns to adjust automatically to the available space.
+
+Here's a reusable solution:
+
+```css
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 16px;
+}
+```
+
+<GridDemo mode="auto-fit" />
+
+The browser works out how many columns fit inside the container. As the available space changes, the cards rearrange themselves.
+
+There are no predefined mobile, tablet, or desktop breakpoints. The layout responds to its container rather than the viewport, so the same component works in a full-width page, a sidebar, or a modal.
+
+Here's what each part does:
+
+- `repeat()` generates repeating column tracks.
+- `auto-fit` calculates how many tracks can fit.
+- `minmax()` defines the allowed size range for each track.
+- `min()` prevents the minimum column width from exceeding the container.
+- `1fr` distributes the remaining space between the tracks.
+
+This pattern is especially useful for reusable components that appear in different parts of an application.
+
+## 2. The essential Grid properties
+
+Before building more complex layouts, it helps to know the basic vocabulary.
+
+### grid-template-columns
+
+Defines the column structure.
+
+```css
+.grid {
+  display: grid;
+  grid-template-columns: 200px 1fr 2fr;
+}
+```
+
+The first column has a fixed width. The remaining space is split between the other two in a 1:2 ratio.
+
+### repeat()
+
+Avoids repeating identical track definitions.
+
+```css
+/* Instead of this */
+grid-template-columns: 1fr 1fr 1fr 1fr;
+
+/* Write this */
+grid-template-columns: repeat(4, 1fr);
+```
+
+### minmax()
+
+Lets a track grow and shrink within a defined range.
+
+```css
+grid-template-columns: minmax(200px, 1fr) 2fr;
+```
+
+### gap
+
+Controls spacing between tracks without adding margins to individual items.
+
+```css
+.grid {
+  gap: 24px 16px;
+}
+```
+
+The first value is the row gap, the second is the column gap. Unlike margins, `gap` only appears between tracks, never on the outer edges, so you don't need `:last-child` hacks.
+
+## 3. Preventing horizontal overflow
+
+A very common responsive Grid pattern looks like this:
+
+```css
+grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+```
+
+It works until the container gets narrower than 300px.
+
+That happens more often than you'd think: small phones, sidebars, nested components, split-screen layouts. When it does, the 300px minimum is still enforced and the cards stick out of the container.
+
+The fix is to make the minimum flexible:
+
+```css
+grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+```
+
+`min(100%, 300px)` means "300px, unless the container is smaller, in which case use the full width".
+
+<GridDemo mode="overflow" />
+
+There's a second source of overflow that has nothing to do with track sizes: content.
+
+Long URLs, filenames, code snippets, and other unbroken strings can force grid items wider than their tracks. Grid items have `min-inline-size: auto` by default, which means they refuse to shrink below their content.
+
+```css
+.card {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.card img {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+.card pre {
+  overflow-x: auto;
+}
+```
+
+For equal-width columns, replace plain `1fr` with `minmax(0, 1fr)`:
+
+```css
+.grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+```
+
+`1fr` is actually shorthand for `minmax(auto, 1fr)`, so a column can't get narrower than its widest content. `minmax(0, 1fr)` removes that floor, and the columns stay truly equal.
+
+## 4. Limiting the maximum number of columns
+
+Automatic column creation is great, but unlimited growth isn't always what you want.
+
+On an ultrawide monitor, a catalog might show seven or eight columns when the design calls for four at most.
+
+One approach is to cap the container width using CSS custom properties:
+
+```css
+.catalog {
+  --columns: 4;
+  --card-width: 16rem;
+  --gap: 1rem;
+
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--card-width)), 1fr));
+
+  max-inline-size: calc(var(--columns) * var(--card-width) + (var(--columns) - 1) * var(--gap));
+  margin-inline: auto;
+}
+```
+
+The maximum width is calculated from the number of columns, their minimum width, and the gaps between them. At that width, exactly `--columns` cards fit; any wider and the container simply stops growing.
+
+Try different values here:
+
+<GridDemo mode="calculator" />
+
+This works when the grid itself can have a maximum width. If the container must stay full-width on large screens, use explicit column definitions combined with container queries instead.
+
+## 5. auto-fit vs. auto-fill
+
+These two keywords look interchangeable until your grid has fewer items than available columns.
+
+```css
+/* Expand existing cards */
+.grid-fit {
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+
+/* Preserve empty tracks */
+.grid-fill {
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+}
+```
+
+Both create as many tracks as fit. The difference is what happens to the empty ones: `auto-fit` collapses them to zero, so the existing items stretch to fill the row, while `auto-fill` keeps them, so the items keep their size.
+
+<GridDemo mode="fit-vs-fill" />
+
+Use `auto-fit` for pricing plans, feature sections, and other layouts where a few items should take up the full width.
+
+Use `auto-fill` for galleries, product catalogs, and search results, where consistent card sizes matter more. A search that returns a single result shouldn't produce one giant card.
+
+One subtle detail: `auto-fit` only collapses tracks that are empty across the entire grid. Empty cells in the last row of a multi-row grid don't count, so with enough items the two keywords behave identically.
+
+## 6. Building page layouts with named areas
+
+Named grid areas make complex layouts much easier to read and maintain.
+
+Instead of positioning every element with line numbers, you draw the structure directly in CSS.
+
+```html
+<div class="layout">
+  <header class="header">Header</header>
+  <aside class="sidebar">Sidebar</aside>
+  <main class="content">Content</main>
+  <footer class="footer">Footer</footer>
+</div>
+```
+
+```css
+.layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    'header  header'
+    'sidebar content'
+    'footer  footer';
+  gap: 16px;
+  min-block-size: 100dvh;
+}
+
+.header {
+  grid-area: header;
+}
+.sidebar {
+  grid-area: sidebar;
+}
+.content {
+  grid-area: content;
+}
+.footer {
+  grid-area: footer;
+}
+```
+
+The template itself is a visual map of the page.
+
+On smaller screens, you can rearrange the layout without touching the HTML:
+
+```css
+@media (width < 768px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr auto;
+    grid-template-areas:
+      'header'
+      'sidebar'
+      'content'
+      'footer';
+  }
+}
+```
+
+<GridDemo mode="areas" />
+
+Named areas are particularly handy for dashboards, admin panels, application shells, and editorial pages.
+
+Two rules to remember: every row of the template must have the same number of cells, and each named area must form a rectangle. Use a `.` for an empty cell.
+
+## 7. Positioning elements with grid lines
+
+Grid lines give you precise control when individual elements need to span several tracks.
+
+```css
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 120px;
+  gap: 16px;
+}
+
+.featured {
+  grid-column: 2 / 4;
+  grid-row: 1 / span 2;
+}
+
+.banner {
+  grid-column: 1 / -1;
+}
+```
+
+A three-column grid has four vertical lines. The value `2 / 4` means "from line 2 to line 4", so it covers the second and third columns, not three columns. This off-by-one confusion is the most common mistake with line-based placement.
+
+Negative numbers count backward from the end of the explicit grid, which is why `1 / -1` always means "full width", no matter how many columns there are.
+
+In responsive layouts, be careful with fixed spans. An item with `span 2` in a grid where only one column fits forces the browser to create an extra implicit column, and the layout overflows.
+
+Container queries solve this neatly:
+
+```css
+.gallery-wrapper {
+  container-type: inline-size;
+}
+
+.featured {
+  grid-column: auto;
+}
+
+@container (width >= 36rem) {
+  .featured {
+    grid-column: span 2;
+  }
+}
+```
+
+The featured item spans two columns only when its container is wide enough to hold them. Choose the threshold based on your minimum track sizes and gaps.
+
+## 8. Alignment in CSS Grid
+
+Grid has separate controls for aligning items inside their cells and for positioning the tracks themselves.
+
+The easiest way to remember them is by axis. In a horizontal writing mode, `justify-*` works on the inline (horizontal) axis and `align-*` on the block (vertical) axis:
+
+| Property                            | What it does                                                    |
+| ----------------------------------- | --------------------------------------------------------------- |
+| `justify-items`                     | Horizontal alignment of every item inside its cell              |
+| `align-items`                       | Vertical alignment of every item inside its cell                |
+| `justify-self`, `align-self`        | Override the alignment for a single item                        |
+| `justify-content`, `align-content`  | Position the whole set of tracks when there's extra space       |
+| `place-items`, `place-self`         | Shorthands: block axis first, then inline axis                  |
+
+Centering anything becomes a two-line job:
+
+```css
+.container {
+  display: grid;
+  place-items: center;
+  min-block-size: 300px;
+}
+```
+
+You can also combine different values:
+
+```css
+.container {
+  display: grid;
+  place-items: center start;
+}
+```
+
+This centers items vertically (block axis) and aligns them to the start horizontally (inline axis).
+
+## 9. Aligning card content with subgrid
+
+Consider a pricing section where each card has a title, a description, and a button.
+
+Even when the cards have the same height, their content often doesn't line up, because each card calculates its own row sizes. A long title in one card pushes its description down, but not in the neighboring cards.
+
+CSS `subgrid` lets a nested grid use the track sizes of its parent.
+
+```html
+<section class="plans">
+  <article class="plan">
+    <h2>Starter</h2>
+    <p>For personal projects.</p>
+    <button>Get started</button>
+  </article>
+
+  <article class="plan">
+    <h2>Professional workspace</h2>
+    <p>Advanced tools for growing teams and collaborative projects.</p>
+    <button>Get started</button>
+  </article>
+</section>
+```
+
+```css
+.plans {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 16px;
+}
+
+.plan {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+
+  padding: 24px;
+  border: 1px solid #ddd;
+  border-radius: 12px;
+}
+
+.plan h2,
+.plan p {
+  margin: 0;
+}
+```
+
+Each card spans three rows of the parent grid and uses them as its own via `grid-template-rows: subgrid`. The parent sizes each row to fit the tallest content across all cards, so titles, descriptions, and buttons line up.
+
+<GridDemo mode="subgrid" />
+
+This makes `subgrid` ideal for product comparisons, pricing tables, editorial cards, and form layouts. It's supported in all modern browsers.
+
+If you need to support older browsers, add a fallback:
+
+```css
+@supports not (grid-template-rows: subgrid) {
+  .plan {
+    grid-row: auto;
+    grid-template-rows: auto 1fr auto;
+  }
+}
+```
+
+The fallback still keeps the buttons at the bottom of equal-height cards, although it doesn't line up titles and descriptions.
+
+## 10. CSS Grid vs. Flexbox
+
+Grid and Flexbox are complementary, not competing, layout systems.
+
+Flexbox distributes space along one axis, and each line of a wrapping flex container is sized on its own. Grid puts items into a shared structure of rows and columns.
+
+You can see the difference most clearly in the last row:
+
+<GridDemo mode="grid-vs-flex" />
+
+Use Flexbox when the relationship between elements is mostly one-dimensional: navigation menus, toolbars, button groups, form controls.
+
+Use Grid when rows and columns need to line up together: dashboards, image galleries, product catalogs, page layouts.
+
+In practice, the cleanest solution often combines both:
+
+```css
+.products {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 24px;
+}
+
+.product-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+```
+
+Grid handles the overall structure. Flexbox handles the elements inside each card.
+
+## 11. Testing responsive grids with Playwright
+
+Responsive layouts should be tested, not assumed to work.
+
+With Playwright, you can check for horizontal overflow at several viewport sizes and log the actual grid tracks the browser generated.
+
+Install Playwright:
+
+```bash
+npm install -D @playwright/test
+npx playwright install chromium
+```
+
+Create a layout test:
+
+**tests/grid-layout.spec.ts**
+
+```ts
+import { test, expect } from '@playwright/test';
+
+const widths = [320, 375, 768, 1024, 1440, 1920];
+
+for (const width of widths) {
+  test(`grid layout at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('http://localhost:3000');
+
+    const dimensions = await page.evaluate(() => {
+      const root = document.documentElement;
+
+      return {
+        scrollWidth: root.scrollWidth,
+        clientWidth: root.clientWidth,
+      };
+    });
+
+    // No horizontal scrollbar at any width
+    expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.clientWidth);
+
+    const columns = await page
+      .locator('.catalog')
+      .evaluate(element => getComputedStyle(element).gridTemplateColumns);
+
+    // e.g. "1440px: 256px 256px 256px 256px"
+    console.log(`${width}px: ${columns}`);
+  });
+}
+```
+
+Run the tests:
+
+```bash
+npx playwright test
+```
+
+`getComputedStyle().gridTemplateColumns` returns the resolved track sizes in pixels, so you can also assert the exact column count, for example that the catalog never shows more than four columns.
+
+From here, you can extend the tests to long product names, empty states, oversized images, and card alignment. It's a small addition to your test suite that catches layout regressions before your users do.
+
+## 12. Common CSS Grid mistakes
+
+### Using a flexible unit as the minimum
+
+```css
+/* Invalid: fr can't be a minimum */
+grid-template-columns: minmax(1fr, 300px);
+
+/* Valid */
+grid-template-columns: minmax(300px, 1fr);
+```
+
+### Using auto-fit without a definite size
+
+```css
+/* Invalid: the browser can't count how many 1fr tracks fit */
+grid-template-columns: repeat(auto-fit, 1fr);
+
+/* Valid */
+grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+```
+
+### Forgetting about intrinsic content sizes
+
+```css
+/* Can overflow with long content */
+grid-template-columns: 1fr 1fr;
+
+/* Lets tracks shrink */
+grid-template-columns: repeat(2, minmax(0, 1fr));
+```
+
+### Creating non-rectangular named areas
+
+```css
+/* Invalid: "header" forms an L shape */
+grid-template-areas:
+  'header header'
+  'header content';
+
+/* Valid */
+grid-template-areas:
+  'header header'
+  'sidebar content';
+```
+
+An invalid template makes the whole `grid-template-areas` declaration be ignored, which is easy to miss because nothing shows up in the console.
+
+### Changing visual order without considering accessibility
+
+Properties like `order`, explicit placement, and `grid-auto-flow: dense` can rearrange elements visually without changing their order in the document.
+
+Keyboard navigation and screen readers still follow the HTML order, so the experience may no longer match what users see.
+
+Keep the HTML in a logical order and use Grid for presentation, not to fix the semantics.
+
+## 13. CSS Grid recipes worth bookmarking
+
+Six patterns you'll reach for again and again.
+
+**Responsive card grid**
+
+```css
+display: grid;
+grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+gap: 1rem;
+```
+
+**Equal-width columns**
+
+```css
+display: grid;
+grid-template-columns: repeat(3, minmax(0, 1fr));
+gap: 1rem;
+```
+
+**Sidebar layout**
+
+```css
+display: grid;
+grid-template-columns: 240px minmax(0, 1fr);
+gap: 1.5rem;
+```
+
+**Perfect centering**
+
+```css
+display: grid;
+place-items: center;
+```
+
+**Full-width grid item**
+
+```css
+grid-column: 1 / -1;
+```
+
+**Sticky footer layout**
+
+```css
+display: grid;
+grid-template-rows: auto 1fr auto;
+min-block-size: 100dvh;
+```
+
+## Further reading
+
+- [CSS Grid Layout on MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_grid_layout)
+- [minmax() on MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/minmax)
+- [Subgrid on MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_grid_layout/Subgrid)
+- [CSS Container Queries on MDN](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_containment/Container_queries)
+- [CSS Grid Layout Module Level 2](https://www.w3.org/TR/css-grid-2/)
+- [Playwright Documentation](https://playwright.dev/docs/intro)
+
+## Final thoughts
+
+The real power of CSS Grid isn't creating columns. It's describing the relationships between elements and letting the browser calculate the layout.
+
+Start with flexible tracks, add constraints only where the design requires them, and reach for named areas or subgrid when the structure gets more complex.
+
+The fewer assumptions your layout makes about screen sizes and content lengths, the more resilient it becomes.
